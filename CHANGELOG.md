@@ -1,5 +1,13 @@
 # Swiftmender Forever
 
+## 1.10.3
+
+- The timers now use your real Swiftmend cooldown, including items and set bonuses, instead of the 15 s
+  base cooldown. The addon learns it whenever the game shows it (out of combat, or when combat ends with
+  Swiftmend still on cooldown), saves it across reloads, and re-learns it after gear changes.
+- New "Swiftmend cooldown" setting (General; `/sm swiftcd <seconds>` or `auto`) to set it by hand. The
+  settings window shows the length in use and where it came from; `/sm debug` too.
+
 ## 1.10.2
 
 - Performance: much less work in raids (about 9x fewer game API calls in a simulated 40-player raid).

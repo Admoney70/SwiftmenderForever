@@ -660,8 +660,9 @@ function Frames:Debug()
 		tostring(cfg.noOverheal), tostring((ns.Overheal.HealAmount()))))
 	print("  UnitHealthMissing " .. (UnitHealthMissing and "yes" or "no")
 		.. ", AuraContainer " .. (ns.Native.Available() and "yes" or "no"))
-	print(string.format("  countdown length %s s, seconds left %s",
-		tostring((ns.Icon.SwiftmendCooldownLength())), tostring((SecondsLeft()))))
+	local length, source = ns.Icon.SwiftmendCooldownInfo()
+	print(string.format("  countdown length %s s (%s), seconds left %s",
+		tostring(length), tostring(source), tostring((SecondsLeft()))))
 	local n, sample = 0, nil
 	for frame, o in pairs(overlays) do
 		sample = sample or o.button

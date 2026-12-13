@@ -101,16 +101,40 @@ end
 
 -- When the cooldown times are secret (combat) the addon times Swiftmend
 -- itself: castAt is when the player last cast it (UNIT_SPELLCAST_SUCCEEDED),
--- and cdLength the last readable cooldown length (else the base cooldown).
--- The global cooldown can't disturb that, unlike watching the swipe.
+-- plus the cooldown length. Items and set bonuses change that length, and
+-- the base cooldown doesn't know about them, so the real length is learned
+-- whenever the game shows it (out of combat, or still running when combat
+-- ends) and saved (ns.db.swiftmendCooldown). A manual setting wins over all.
+-- The global cooldown can't disturb this, unlike watching the swipe.
 local castAt, cdSeenAt, cdLength
 
-local function CooldownLength(spell)
-	if cdLength then return cdLength end
+-- A readable full cooldown duration: remember (and save) it.
+local function Learn(duration)
+	if IsSecret(duration) or type(duration) ~= "number" or duration <= 1.5 then return end
+	cdLength = duration
+	ns.db.swiftmendCooldown = math.floor(duration * 100 + 0.5) / 100
+end
+
+local function BaseCooldown(spell)
 	if GetSpellBaseCooldown then
 		local ms = GetSpellBaseCooldown(spell)
 		if not IsSecret(ms) and type(ms) == "number" and ms > 0 then return ms / 1000 end
 	end
+end
+
+-- Length and where it came from: "setting", "seen", "saved" or "base".
+local function CooldownLengthSource(spell)
+	local manual = ns.db.swiftmendCooldownOverride or 0
+	if manual > 0 then return manual, "setting" end
+	if cdLength then return cdLength, "seen" end
+	local saved = ns.db.swiftmendCooldown
+	if type(saved) == "number" and saved > 1.5 then return saved, "saved" end
+	local base = BaseCooldown(spell)
+	if base then return base, "base" end
+end
+
+local function CooldownLength(spell)
+	return (CooldownLengthSource(spell))
 end
 
 -- Seconds left by the addon's own timing, or nil.
@@ -130,6 +154,7 @@ local function OnCooldown(spell)
 	if info then
 		local start, duration, gcd = info.startTime, info.duration, info.isOnGCD
 		if not IsSecret(start) and not IsSecret(duration) and start and duration then
+			Learn(duration)
 			return duration > 1.5 and start + duration - GetTime() > 0
 		end
 		local active = info.isActive
@@ -167,7 +192,7 @@ local function Remaining(spell)
 			cdSeenAt = nil
 			return
 		end
-		cdLength = duration
+		Learn(duration)
 		cdSeenAt = start
 		local left = start + duration - now
 		if left > 0 then return left end
@@ -556,6 +581,7 @@ function Icon.ApplySwiftmendCooldown(cd)
 		local start, duration, gcd = info.startTime, info.duration, info.isOnGCD
 		if not IsSecret(start) and not IsSecret(duration) then
 			-- skip the global cooldown so only Swiftmend's own cooldown spins
+			Learn(duration)
 			if duration and duration > 1.5 then cd:SetCooldown(start, duration) else cd:SetCooldown(0, 0) end
 		elseif castAt and CooldownLength(spell) then
 			-- secret times: our own timing of the last cast (immune to the GCD)
@@ -595,6 +621,11 @@ end
 -- cooldown), or nil when unknown.
 function Icon.SwiftmendCooldownLength()
 	return CooldownLength(SwiftmendSpell())
+end
+
+-- For /sm debug and the settings window: length and its source.
+function Icon.SwiftmendCooldownInfo()
+	return CooldownLengthSource(SwiftmendSpell())
 end
 
 -- UNIT_SPELLCAST_SUCCEEDED for the player: note when Swiftmend was cast.

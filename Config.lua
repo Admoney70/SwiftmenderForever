@@ -20,6 +20,10 @@ local function Changed(what)
 		ns.Frames:Refresh()
 		ns.Icon:Refresh()
 		Config:Sync()
+	elseif what == "cooldown" then
+		ns.Icon:UpdateCooldown()
+		ns.Frames:Refresh()
+		Config:Sync()
 	elseif what == "filters" then
 		ns.Native.RefreshFilters()
 		ns.RefreshAll()
@@ -275,6 +279,14 @@ local function Build()
 	_, y = Check(left, "Only count my own Rejuvenation / Regrowth", y,
 		function() return db().onlyMine end,
 		function(v) db().onlyMine = v end, "filters")
+	_, y = Slider(left, "Swiftmend cooldown (0 = learn it)", y, 0, 30, 0.5,
+		function() return db().swiftmendCooldownOverride end,
+		function(v) db().swiftmendCooldownOverride = v end, "cooldown", "%.1f", true)
+	f.cooldownInfo = left:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
+	f.cooldownInfo:SetPoint("TOPLEFT", 26, y + 4)
+	f.cooldownInfo:SetWidth(300)
+	f.cooldownInfo:SetJustifyH("LEFT")
+	y = y - 16
 
 	local rescan = Button(left, "Rescan frames", 130)
 	rescan:SetPoint("TOPLEFT", 26, y - 4)
@@ -425,6 +437,10 @@ function Config:Sync()
 	local counts = ns.Frames:Count()
 	window.blizz.label:SetText(string.format("Blizzard raid frames |cff888888(%d hooked)|r", counts.blizzard or 0))
 	window.buzz.label:SetText(string.format("Buzzard Frames |cff888888(%d hooked)|r", counts.buzzard or 0))
+	local length, source = ns.Icon.SwiftmendCooldownInfo()
+	local sources = { setting = "this setting", seen = "seen in game", saved = "learned earlier", base = "base cooldown, not learned yet" }
+	window.cooldownInfo:SetText(length and string.format("Using %.1f s (%s)", length, sources[source] or source)
+		or "Cooldown length unknown")
 	local est, heal = ns.Overheal.Estimate(), ns.Overheal.HealAmount()
 	window.overhealInfo:SetText(string.format("Rejuvenation tooltip: %s   Heal used: %s",
 		est and tostring(est) or "unknown", heal and tostring(heal) or "unknown (gate off)"))

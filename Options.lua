@@ -36,6 +36,7 @@ local function Help()
 	print("  /sm pattern add|remove|list <blizzard|buzzard> <lua pattern>")
 	print("  /sm frames             - list unit frames that aren't hooked yet")
 	print("  /sm debug              - show what the cooldown timer and overheal check can see")
+	print("  /sm swiftcd [seconds|auto] - Swiftmend cooldown for the timers (auto = learn it)")
 	print("  /sm health [unit]      - show the health values the overheal check can see (default target)")
 	print("  /sm scan               - rescan for raid frames")
 	print("  /sm legacy             - toggle the old out-of-combat-only tracking (reloads)")
@@ -234,6 +235,16 @@ local function Handler(msg)
 		ns.Print("raid frame border " .. OnOff(db.overlay.showBorder))
 	elseif cmd == "pattern" then
 		Pattern(rest)
+	elseif cmd == "swiftcd" then
+		if tonumber(rest) then
+			db.swiftmendCooldownOverride = math.max(0, math.min(60, tonumber(rest)))
+		elseif rest == "auto" then
+			db.swiftmendCooldownOverride = 0
+		end
+		ns.Icon:UpdateCooldown()
+		ns.Frames:Refresh()
+		local length, source = ns.Icon.SwiftmendCooldownInfo()
+		ns.Print(string.format("Swiftmend cooldown: %s s (%s)", length and string.format("%.1f", length) or "?", tostring(source)))
 	elseif cmd == "debug" then
 		ns.Frames:Debug()
 	elseif cmd == "health" then

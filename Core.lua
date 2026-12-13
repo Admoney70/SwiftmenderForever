@@ -14,6 +14,7 @@ ns.FALLBACK_ICON = "Interface\\Icons\\INV_Relics_IdolofRejuvenation"
 
 ns.defaults = {
 	onlyMine = true,         -- only count HoTs cast by you
+	swiftmendCooldownOverride = 0, -- Swiftmend cooldown in seconds; 0 = learn it
 	updateInterval = 0.25,   -- seconds between full refreshes
 	forceLegacy = false,     -- skip the native (combat-safe) aura sensors
 	overlay = {
