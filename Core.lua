@@ -376,6 +376,7 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2, arg3)
 		self:RegisterEvent("PLAYER_REGEN_ENABLED")
 		self:RegisterEvent("PLAYER_TARGET_CHANGED")
 		self:RegisterEvent("SPELLS_CHANGED")
+		self:RegisterEvent("PLAYER_EQUIPMENT_CHANGED")
 		self:RegisterEvent("SPELL_UPDATE_COOLDOWN")
 		self:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player")
 		self:RegisterEvent("UNIT_AURA")
@@ -410,6 +411,9 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2, arg3)
 		Call("UpdateCooldown")
 	elseif event == "SPELL_UPDATE_COOLDOWN" then
 		Call("UpdateCooldown")
+	elseif event == "PLAYER_EQUIPMENT_CHANGED" then
+		-- items and set bonuses can change Swiftmend's cooldown
+		ns.Icon.ReadCooldownTooltip()
 	elseif event == "SPELLS_CHANGED" then
 		-- fires on every shapeshift; the raid frames don't change, so no scan
 		Call("SpellsChanged")

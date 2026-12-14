@@ -438,7 +438,7 @@ function Config:Sync()
 	window.blizz.label:SetText(string.format("Blizzard raid frames |cff888888(%d hooked)|r", counts.blizzard or 0))
 	window.buzz.label:SetText(string.format("Buzzard Frames |cff888888(%d hooked)|r", counts.buzzard or 0))
 	local length, source = ns.Icon.SwiftmendCooldownInfo()
-	local sources = { setting = "this setting", seen = "seen in game", saved = "learned earlier", base = "base cooldown, not learned yet" }
+	local sources = { setting = "this setting", seen = "seen in game", tooltip = "from the spell tooltip", saved = "learned earlier", base = "base cooldown, not learned yet" }
 	window.cooldownInfo:SetText(length and string.format("Using %.1f s (%s)", length, sources[source] or source)
 		or "Cooldown length unknown")
 	local est, heal = ns.Overheal.Estimate(), ns.Overheal.HealAmount()

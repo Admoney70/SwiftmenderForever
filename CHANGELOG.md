@@ -1,5 +1,12 @@
 # Swiftmender Forever
 
+## 1.10.4
+
+- The timers now read Swiftmend's cooldown from its spell tooltip ("12 sec cooldown"), which includes
+  items and set bonuses. Before, on Forever the cooldown was never shown to addons (even out of combat
+  in instances), so the timers fell back to the 15 s base cooldown. The tooltip is re-read on login,
+  after gear and spell changes, and every few seconds out of combat; it works in every client language.
+
 ## 1.10.3
 
 - The timers now use your real Swiftmend cooldown, including items and set bonuses, instead of the 15 s

@@ -115,6 +115,49 @@ local function Learn(duration)
 	ns.db.swiftmendCooldown = math.floor(duration * 100 + 0.5) / 100
 end
 
+-- The cooldown shown on Swiftmend's tooltip ("12 sec cooldown"), which
+-- already includes items and set bonuses. Read out of combat; nil when the
+-- tooltip isn't available or readable. The pattern comes from the client's
+-- own strings, so it works in every language.
+local function Escape(s)
+	return (s:gsub("[%(%)%.%%%+%-%*%?%[%]%^%$]", "%%%0"))
+end
+
+local function CooldownPattern(fmt, fallback)
+	fmt = type(fmt) == "string" and fmt or fallback
+	local i, j = fmt:find("%%[%d%.]*[sgdf]")
+	if not i then return end
+	return "^" .. Escape(fmt:sub(1, i - 1)) .. "([%d%.,]+)" .. Escape(fmt:sub(j + 1)) .. "$"
+end
+
+local function ToSeconds(text, pattern, scale)
+	if not pattern then return end
+	local num = text:match(pattern)
+	num = num and tonumber((num:gsub(",", ".")))
+	return num and num * scale or nil
+end
+
+local tooltipLength
+local function ReadTooltipCooldown(spell)
+	if not (C_TooltipInfo and C_TooltipInfo.GetSpellByID) then return end
+	local ok, data = pcall(C_TooltipInfo.GetSpellByID, spell)
+	if not ok or type(data) ~= "table" or IsSecret(data) or type(data.lines) ~= "table" then return end
+	local secPattern = CooldownPattern(SPELL_RECAST_TIME_SEC, "%s sec cooldown")
+	local minPattern = CooldownPattern(SPELL_RECAST_TIME_MIN, "%s min cooldown")
+	for _, line in ipairs(data.lines) do
+		for _, text in ipairs({ line.rightText, line.leftText }) do
+			if type(text) == "string" and not IsSecret(text) then
+				local seconds = ToSeconds(text, secPattern, 1) or ToSeconds(text, minPattern, 60)
+				if seconds and seconds > 1.5 then
+					tooltipLength = seconds
+					ns.db.swiftmendCooldown = seconds
+					return seconds
+				end
+			end
+		end
+	end
+end
+
 local function BaseCooldown(spell)
 	if GetSpellBaseCooldown then
 		local ms = GetSpellBaseCooldown(spell)
@@ -127,6 +170,7 @@ local function CooldownLengthSource(spell)
 	local manual = ns.db.swiftmendCooldownOverride or 0
 	if manual > 0 then return manual, "setting" end
 	if cdLength then return cdLength, "seen" end
+	if tooltipLength then return tooltipLength, "tooltip" end
 	local saved = ns.db.swiftmendCooldown
 	if type(saved) == "number" and saved > 1.5 then return saved, "saved" end
 	local base = BaseCooldown(spell)
@@ -547,7 +591,14 @@ function Icon:Refresh()
 	end
 end
 
+-- Out of combat, re-read the tooltip cooldown every few seconds (spell data
+-- can arrive after login).
+local lastTooltipRead = 0
 function Icon:Flush()
+	if GetTime() - lastTooltipRead >= 10 then
+		lastTooltipRead = GetTime()
+		Icon.ReadCooldownTooltip()
+	end
 	if pendingStyle then StyleNatives() end
 end
 
@@ -569,6 +620,7 @@ end
 
 function Icon:SpellsChanged()
 	swiftmendID = nil
+	Icon.ReadCooldownTooltip()
 end
 
 -- Shows Swiftmend's own cooldown (not the global cooldown) on a Cooldown
@@ -603,6 +655,12 @@ function Icon.ApplySwiftmendCooldown(cd)
 		local start, duration = GetSpellCooldown(spell)
 		if start and duration and duration > 1.5 then cd:SetCooldown(start, duration) else cd:SetCooldown(0, 0) end
 	end
+end
+
+-- Re-read the tooltip cooldown (out of combat: login, spells or gear changed).
+function Icon.ReadCooldownTooltip()
+	if InCombatLockdown() then return end
+	return ReadTooltipCooldown(SwiftmendSpell())
 end
 
 function Icon:UpdateCooldown()
@@ -645,6 +703,7 @@ end
 
 function Icon:Init()
 	Create()
+	Icon.ReadCooldownTooltip()
 	self:Layout()
 	self:UpdateCooldown()
 end
